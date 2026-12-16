@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6F1">
+  <title>Absensi TK</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #F4F6F1;
+      --surface: #FFFFFF;
+      --text: #2F3A34;
+      --muted: #5F6B63;
+      --border: #DDE3D9;
+      --primary: #4A7560;
+      --on-primary: #FFFFFF;
+      --hadir-bg: #DCEBDD;
+      --hadir-text: #2F5D3F;
+      --sakit-bg: #F6EBC8;
+      --sakit-text: #6B5518;
+      --izin-bg: #DCE8F2;
+      --izin-text: #2C5578;
+      --alpa-bg: #F5DEDA;
+      --alpa-text: #8A3B30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1C221E;
+        --surface: #262D28;
+        --text: #E3E8E2;
+        --muted: #A7B1A8;
+        --border: #38413A;
+        --primary: #8FBC9F;
+        --on-primary: #15201A;
+        --hadir-bg: #2C4434;
+        --hadir-text: #BFE0C6;
+        --sakit-bg: #4A4126;
+        --sakit-text: #EFDD9F;
+        --izin-bg: #293F52;
+        --izin-text: #BCD8EF;
+        --alpa-bg: #4D302C;
+        --alpa-text: #F2C3BB;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, sans-serif;
+      font-size: 16px;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      min-height: 100dvh;
+      max-width: 360px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      padding: 16px 16px 8px;
+    }
+
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: 8px; font-size: 24px; }
+    h2 { font-size: 20px; }
+
+    .error-banner {
+      margin: 0 16px 8px;
+      padding: 12px;
+      border: 1px solid var(--alpa-text);
+      border-radius: 12px;
+      background: var(--alpa-bg);
+      color: var(--alpa-text);
+    }
+
+    .screen { display: none; padding: 8px 16px 168px; }
+    .screen.active { display: block; }
+
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .date-row label { font-weight: 700; }
+
+    input[type="date"] {
+      min-height: 48px;
+      min-width: 0;
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+
+    .save-state {
+      min-height: 24px;
+      margin: 8px 0 16px;
+      color: var(--muted);
+    }
+
+    .student-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .attendance-row {
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: 1fr 96px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .student-name {
+      font-size: 18px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .status-button {
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      font-weight: 800;
+      text-transform: none;
+    }
+
+    .status-button:active, .primary-button:active,
+    .secondary-button:active, .nav-button:active {
+      transform: translateY(1px);
+    }
+
+    .status-hadir { background: var(--hadir-bg); color: var(--hadir-text); }
+    .status-sakit { background: var(--sakit-bg); color: var(--sakit-text); }
+    .status-izin { background: var(--izin-bg); color: var(--izin-text); }
+    .status-alpa { background: var(--alpa-bg); color: var(--alpa-text); }
+
+    .save-bar {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: 72px;
+      width: min(328px, calc(100% - 32px));
+      transform: translateX(-50%);
+    }
+
+    .primary-button {
+      min-height: 48px;
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 800;
+    }
+
+    .primary-button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      z-index: 30;
+      left: 50%;
+      bottom: 0;
+      width: min(360px, 100%);
+      height: 72px;
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      min-height: 64px;
+      font-size: 13px;
+    }
+
+    .nav-button.active {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .secondary-button {
+      min-height: 48px;
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--primary);
+      padding: 8px 12px;
+      font-weight: 800;
+    }
+
+    .kid-row {
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 8px 8px 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .kid-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .small-button {
+      min-height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px;
+    }
+
+    dialog {
+      width: min(328px, calc(100% - 32px));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    dialog::backdrop { background: rgba(47, 58, 52, 0.45); }
+
+    .dialog-form {
+      display: grid;
+      gap: 16px;
+    }
+
+    .dialog-form input {
+      min-height: 48px;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .empty-state {
+      padding: 24px 8px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .month-input {
+      min-height: 48px;
+      min-width: 0;
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+    }
+
+    .recap-card {
+      margin: 8px 0 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .recap-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .recap-date, .recap-days, .recap-message {
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+
+    .status-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .status-total {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .status-total strong { font-size: 20px; }
+
+    .recap-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .recap-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .recap-table th, .recap-table td {
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .recap-table th {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .recap-table th:not(:first-child),
+    .recap-table td:not(:first-child) {
+      text-align: center;
+    }
+
+    .recap-table tbody tr:last-child td { border-bottom: 0; }
+
+    .recap-table td:first-child {
+      min-width: 104px;
+      overflow-wrap: anywhere;
+      font-weight: 700;
+    }
+
+    .recap-export { margin: 0 0 12px; }
+
+    .recap-export:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1 id="pageTitle">Absensi TK</h1>
+    </header>
+    <div id="errorBanner" class="error-banner" role="alert" hidden></div>
+
+    <main>
+      <section id="todayScreen" class="screen active" aria-labelledby="todayTitle">
+        <h2 id="todayTitle" hidden>Hari ini</h2>
+        <div class="date-row">
+          <label for="dateInput">Tanggal</label>
+          <input id="dateInput" type="date">
+        </div>
+        <p id="saveState" class="save-state"></p>
+        <div id="attendanceList" class="student-list"></div>
+      </section>
+
+      <section id="rekapScreen" class="screen" aria-labelledby="rekapTitle">
+        <h2 id="rekapTitle">Rekap</h2>
+        <div class="date-row">
+          <label for="monthInput">Bulan</label>
+          <input id="monthInput" class="month-input" type="month">
+        </div>
+        <article class="recap-card" aria-labelledby="todayRecapTitle">
+          <h3 id="todayRecapTitle">Ringkasan hari ini</h3>
+          <p id="todayRecapDate" class="recap-date"></p>
+          <div id="todayRecap" class="status-summary"></div>
+        </article>
+        <p id="recapDays" class="recap-days"></p>
+        <button id="exportButton" class="secondary-button recap-export" type="button">Unduh CSV untuk Excel</button>
+        <p id="recapMessage" class="recap-message" role="status" aria-live="polite"></p>
+        <div id="recapTableWrap" class="recap-table-wrap"></div>
+        <div id="recapEmpty" class="empty-state" hidden></div>
+      </section>
+
+      <section id="kidsScreen" class="screen" aria-labelledby="kidsTitle">
+        <div class="section-header">
+          <h2 id="kidsTitle">Anak</h2>
+          <button id="addKidButton" class="secondary-button" type="button">Tambah Anak</button>
+        </div>
+        <div id="kidsList"></div>
+      </section>
+
+      <section id="backupScreen" class="screen" aria-labelledby="backupTitle">
+        <h2 id="backupTitle">Cadangan</h2>
+        <p class="empty-state">Cadangan akan tersedia pada fase berikutnya.</p>
+      </section>
+    </main>
+
+    <div id="saveBar" class="save-bar">
+      <button id="saveButton" class="primary-button" type="button">Simpan</button>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button class="nav-button active" type="button" data-screen="today">Hari ini</button>
+      <button class="nav-button" type="button" data-screen="rekap">Rekap</button>
+      <button class="nav-button" type="button" data-screen="kids">Anak</button>
+      <button class="nav-button" type="button" data-screen="backup">Cadangan</button>
+    </nav>
+  </div>
+
+  <dialog id="kidDialog">
+    <form id="kidForm" class="dialog-form">
+      <h2 id="kidDialogTitle">Tambah Anak</h2>
+      <label for="kidNameInput">Nama anak</label>
+      <input id="kidNameInput" type="text" maxlength="100" autocomplete="off" required>
+      <div class="dialog-actions">
+        <button id="cancelKidButton" class="secondary-button" type="button">Batal</button>
+        <button class="primary-button" type="submit">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "absensi-tk";
+      const STATUS_ORDER = ["hadir", "sakit", "izin", "alpa"];
+
+      const elements = {
+        errorBanner: document.getElementById("errorBanner"),
+        dateInput: document.getElementById("dateInput"),
+        monthInput: document.getElementById("monthInput"),
+        saveState: document.getElementById("saveState"),
+        attendanceList: document.getElementById("attendanceList"),
+        todayRecapDate: document.getElementById("todayRecapDate"),
+        todayRecap: document.getElementById("todayRecap"),
+        recapDays: document.getElementById("recapDays"),
+        recapTableWrap: document.getElementById("recapTableWrap"),
+        recapEmpty: document.getElementById("recapEmpty"),
+        recapMessage: document.getElementById("recapMessage"),
+        exportButton: document.getElementById("exportButton"),
+        kidsList: document.getElementById("kidsList"),
+        addKidButton: document.getElementById("addKidButton"),
+        kidDialog: document.getElementById("kidDialog"),
+        kidDialogTitle: document.getElementById("kidDialogTitle"),
+        kidForm: document.getElementById("kidForm"),
+        kidNameInput: document.getElementById("kidNameInput"),
+        cancelKidButton: document.getElementById("cancelKidButton"),
+        saveButton: document.getElementById("saveButton"),
+        saveBar: document.getElementById("saveBar"),
+        pageTitle: document.getElementById("pageTitle")
+      };
+
+      let data = null;
+      let loadError = false;
+      let selectedDate = localDateKey(new Date());
+      let selectedMonth = selectedDate.slice(0, 7);
+      let draft = {};
+      let dirty = false;
+      let editingStudentId = null;
+
+      function localDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function makeDefaultData() {
+        return { version: 1, students: [], attendance: {}, lastBackupAt: null };
+      }
+
+      function isValidStoredData(value) {
+        if (!value || typeof value !== "object" || value.version !== 1) return false;
+        if (!Array.isArray(value.students) || !value.attendance ||
+            typeof value.attendance !== "object" || Array.isArray(value.attendance)) return false;
+
+        const ids = new Set();
+        for (const student of value.students) {
+          if (!student || typeof student.id !== "string" || typeof student.name !== "string" ||
+              typeof student.active !== "boolean" || ids.has(student.id)) return false;
+          ids.add(student.id);
+        }
+
+        for (const [dateKey, records] of Object.entries(value.attendance)) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) ||
+              !records || typeof records !== "object" || Array.isArray(records)) return false;
+          for (const status of Object.values(records)) {
+            if (!STATUS_ORDER.includes(status)) return false;
+          }
+        }
+
+        return value.lastBackupAt === null || typeof value.lastBackupAt === "string";
+      }
+
+      function showLoadError(message) {
+        loadError = true;
+        elements.errorBanner.textContent = `Data tidak dapat dibaca. ${message} Data lama tidak akan ditimpa.`;
+        elements.errorBanner.hidden = false;
+        elements.saveButton.disabled = true;
+      }
+
+      function loadData() {
+        let raw;
+        try {
+          raw = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          showLoadError("Tidak dapat mengakses penyimpanan.");
+          data = makeDefaultData();
+          return;
+        }
+
+        if (raw === null) {
+          data = makeDefaultData();
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (!isValidStoredData(parsed)) throw new Error("Format data tidak valid.");
+          data = parsed;
+        } catch (error) {
+          data = makeDefaultData();
+          showLoadError(error instanceof SyntaxError ? "File penyimpanan rusak." : error.message);
+        }
+      }
+
+      function persistData() {
+        if (loadError) return false;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          return true;
+        } catch (error) {
+          showLoadError("Perubahan tidak dapat disimpan.");
+          return false;
+        }
+      }
+
+      function activeStudents() {
+        return data.students.filter((student) => student.active);
+      }
+
+      function ensureDraftForDate() {
+        const saved = data.attendance[selectedDate];
+        draft = {};
+        for (const student of activeStudents()) {
+          draft[student.id] = saved && STATUS_ORDER.includes(saved[student.id])
+            ? saved[student.id]
+            : "hadir";
+        }
+      }
+
+      function updateSaveState() {
+        elements.saveState.textContent = data.attendance[selectedDate]
+          ? "Sudah disimpan"
+          : "Belum diabsen";
+      }
+
+      function renderAttendance() {
+        elements.attendanceList.replaceChildren();
+
+        const students = activeStudents();
+        if (students.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-state";
+          empty.textContent = "Belum ada anak. Tambahkan dari tab Anak.";
+          elements.attendanceList.append(empty);
+          elements.saveButton.disabled = loadError;
+          updateSaveState();
+          return;
+        }
+
+        for (const student of students) {
+          const row = document.createElement("div");
+          row.className = "attendance-row";
+
+          const name = document.createElement("span");
+          name.className = "student-name";
+          name.textContent = student.name;
+
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `status-button status-${draft[student.id]}`;
+          button.textContent = draft[student.id];
+          button.setAttribute("aria-label", `${student.name}: ${draft[student.id]}`);
+          button.addEventListener("click", () => cycleStatus(student.id, button));
+
+          row.append(name, button);
+          elements.attendanceList.append(row);
+        }
+
+        elements.saveButton.disabled = loadError;
+        updateSaveState();
+      }
+
+      function cycleStatus(studentId, button) {
+        const current = draft[studentId] || "hadir";
+        const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
+        draft[studentId] = next;
+        button.className = `status-button status-${next}`;
+        button.textContent = next;
+        const student = data.students.find((item) => item.id === studentId);
+        button.setAttribute("aria-label", `${student ? student.name : "Anak"}: ${next}`);
+        dirty = true;
+      }
+
+      function saveAttendance() {
+        if (loadError) return;
+
+        const savedRecord = { ...(data.attendance[selectedDate] || {}) };
+        for (const student of activeStudents()) {
+          savedRecord[student.id] = draft[student.id] || "hadir";
+        }
+        data.attendance[selectedDate] = savedRecord;
+
+        if (persistData()) {
+          dirty = false;
+          updateSaveState();
+          elements.saveButton.textContent = "Tersimpan";
+          setTimeout(() => {
+            elements.saveButton.textContent = "Simpan";
+          }, 1600);
+        }
+      }
+
+      function nextStudentId() {
+        let max = 0;
+        for (const student of data.students) {
+          const match = /^s(\d+)$/.exec(student.id);
+          if (match) max = Math.max(max, Number(match[1]));
+        }
+        return `s${max + 1}`;
+      }
+
+      function openKidDialog(student = null) {
+        editingStudentId = student ? student.id : null;
+        elements.kidDialogTitle.textContent = student ? "Ubah Nama Anak" : "Tambah Anak";
+        elements.kidNameInput.value = student ? student.name : "";
+        elements.kidDialog.showModal();
+        elements.kidNameInput.focus();
+      }
+
+      function closeKidDialog() {
+        elements.kidDialog.close();
+        elements.kidNameInput.value = "";
+        editingStudentId = null;
+      }
+
+      function renderKids() {
+        elements.kidsList.replaceChildren();
+        const active = activeStudents();
+
+        if (active.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-state";
+          empty.textContent = "Belum ada anak.";
+          elements.kidsList.append(empty);
+          return;
+        }
+
+        for (const student of active) {
+          const row = document.createElement("div");
+          row.className = "kid-row";
+
+          const name = document.createElement("span");
+          name.className = "student-name";
+          name.textContent = student.name;
+
+          const actions = document.createElement("div");
+          actions.className = "kid-actions";
+
+          const renameButton = document.createElement("button");
+          renameButton.type = "button";
+          renameButton.className = "small-button";
+          renameButton.textContent = "Ubah";
+          renameButton.addEventListener("click", () => openKidDialog(student));
+
+          const removeButton = document.createElement("button");
+          removeButton.type = "button";
+          removeButton.className = "small-button";
+          removeButton.textContent = "Hapus";
+          removeButton.addEventListener("click", () => removeKid(student));
+
+          actions.append(renameButton, removeButton);
+          row.append(name, actions);
+          elements.kidsList.append(row);
+        }
+      }
+
+      function removeKid(student) {
+        if (!window.confirm(`Hapus ${student.name}? Rekap lama akan tetap tersimpan.`)) return;
+        student.active = false;
+        if (persistData()) {
+          ensureDraftForDate();
+          renderAttendance();
+          renderKids();
+          dirty = true;
+        }
+      }
+
+      function submitKid(event) {
+        event.preventDefault();
+        const name = elements.kidNameInput.value.trim();
+        if (!name) return;
+
+        if (editingStudentId) {
+          const student = data.students.find((item) => item.id === editingStudentId);
+          if (student) student.name = name;
+        } else {
+          data.students.push({ id: nextStudentId(), name, active: true });
+        }
+
+        if (persistData()) {
+          closeKidDialog();
+          ensureDraftForDate();
+          renderKids();
+          renderAttendance();
+          dirty = true;
+        }
+      }
+
+      function attemptDateChange(nextDate) {
+        if (nextDate === selectedDate) return;
+        if (dirty && !window.confirm("Perubahan belum disimpan. Pindah tanggal?")) {
+          elements.dateInput.value = selectedDate;
+          return;
+        }
+        selectedDate = nextDate;
+        dirty = false;
+        ensureDraftForDate();
+        renderAttendance();
+      }
+
+      function savedDatesForMonth(month) {
+        return Object.keys(data.attendance)
+          .filter((dateKey) => dateKey.slice(0, 7) === month)
+          .sort();
+      }
+
+      function totalsForStudent(studentId, dates) {
+        const totals = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
+        for (const dateKey of dates) {
+          const status = data.attendance[dateKey][studentId];
+          if (STATUS_ORDER.includes(status)) totals[status] += 1;
+        }
+        return totals;
+      }
+
+      function formatDate(dateKey) {
+        const [year, month, day] = dateKey.split("-").map(Number);
+        return new Intl.DateTimeFormat("id-ID", { dateStyle: "long" })
+          .format(new Date(year, month - 1, day));
+      }
+
+      function renderStatusTotals(container, totals) {
+        container.replaceChildren();
+        for (const status of STATUS_ORDER) {
+          const item = document.createElement("div");
+          item.className = `status-total status-${status}`;
+
+          const label = document.createElement("span");
+          label.textContent = status[0].toUpperCase() + status.slice(1);
+
+          const count = document.createElement("strong");
+          count.textContent = String(totals[status]);
+
+          item.append(label, count);
+          container.append(item);
+        }
+      }
+
+      function renderTodayRecap() {
+        const today = localDateKey(new Date());
+        const record = data.attendance[today];
+        elements.todayRecapDate.textContent = formatDate(today);
+
+        if (!record) {
+          elements.todayRecap.replaceChildren();
+          const message = document.createElement("p");
+          message.className = "recap-message";
+          message.textContent = "Hari ini belum disimpan. Simpan absensi untuk melihat ringkasan.";
+          elements.todayRecap.append(message);
+          return;
+        }
+
+        const totals = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
+        for (const status of Object.values(record)) {
+          if (STATUS_ORDER.includes(status)) totals[status] += 1;
+        }
+        renderStatusTotals(elements.todayRecap, totals);
+      }
+
+      function buildRecapTable(students, dates) {
+        const table = document.createElement("table");
+        table.className = "recap-table";
+
+        const head = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        const headers = [
+          ["Nama", "Nama anak"],
+          ["H", "Hadir"],
+          ["S", "Sakit"],
+          ["I", "Izin"],
+          ["A", "Alpa"]
+        ];
+
+        for (const [label, description] of headers) {
+          const th = document.createElement("th");
+          th.textContent = label;
+          th.setAttribute("aria-label", description);
+          if (label !== description) th.title = description;
+          headerRow.append(th);
+        }
+        head.append(headerRow);
+
+        const body = document.createElement("tbody");
+        for (const student of students) {
+          const row = document.createElement("tr");
+          const name = document.createElement("td");
+          name.textContent = student.name;
+          row.append(name);
+
+          const totals = totalsForStudent(student.id, dates);
+          for (const status of STATUS_ORDER) {
+            const cell = document.createElement("td");
+            cell.textContent = String(totals[status]);
+            row.append(cell);
+          }
+          body.append(row);
+        }
+
+        table.append(head, body);
+        return table;
+      }
+
+      function renderRecap() {
+        renderTodayRecap();
+        const dates = savedDatesForMonth(selectedMonth);
+        const students = [...data.students];
+
+        elements.recapDays.textContent = `${dates.length} hari absensi tersimpan bulan ini`;
+        elements.recapMessage.textContent = "";
+        elements.exportButton.disabled = loadError || dates.length === 0;
+        elements.recapTableWrap.replaceChildren();
+        elements.recapEmpty.hidden = students.length > 0;
+
+        if (students.length === 0) {
+          elements.recapEmpty.textContent = "Belum ada anak untuk ditampilkan.";
+          return;
+        }
+
+        if (dates.length === 0) {
+          elements.recapEmpty.textContent = "Belum ada absensi tersimpan pada bulan ini.";
+          elements.recapEmpty.hidden = false;
+        } else {
+          elements.recapEmpty.hidden = true;
+        }
+
+        elements.recapTableWrap.append(buildRecapTable(students, dates));
+      }
+
+      function csvCell(value) {
+        let text = String(value);
+        if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+
+      function exportRecap() {
+        const dates = savedDatesForMonth(selectedMonth);
+        if (loadError || dates.length === 0) return;
+
+        const rows = [["Nama", "Hadir", "Sakit", "Izin", "Alpa"]];
+        for (const student of data.students) {
+          const totals = totalsForStudent(student.id, dates);
+          rows.push([
+            student.name,
+            totals.hadir,
+            totals.sakit,
+            totals.izin,
+            totals.alpa
+          ]);
+        }
+
+        const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `rekap-absensi-tk-${selectedMonth}.csv`;
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        elements.recapMessage.textContent = "File CSV siap dibuka di Excel.";
+      }
+
+      function showScreen(screenName) {
+        if (screenName === "today" && dirty &&
+            document.querySelector(".nav-button.active")?.dataset.screen !== "today") {
+          // Navigation away is covered by the beforeunload guard; this screen switch
+          // does not discard the in-memory draft.
+        }
+
+        document.querySelectorAll(".screen").forEach((screen) => screen.classList.remove("active"));
+        document.querySelectorAll(".nav-button").forEach((button) => button.classList.remove("active"));
+
+        const screenIds = {
+          today: "todayScreen",
+          rekap: "rekapScreen",
+          kids: "kidsScreen",
+          backup: "backupScreen"
+        };
+        document.getElementById(screenIds[screenName]).classList.add("active");
+        document.querySelector(`.nav-button[data-screen="${screenName}"]`).classList.add("active");
+
+        const titles = {
+          today: "Absensi TK",
+          rekap: "Rekap",
+          kids: "Anak",
+          backup: "Cadangan"
+        };
+        elements.pageTitle.textContent = titles[screenName];
+        elements.saveBar.hidden = screenName !== "today";
+
+        if (screenName === "kids") renderKids();
+        if (screenName === "rekap") renderRecap();
+      }
+
+      elements.dateInput.value = selectedDate;
+      elements.monthInput.value = selectedMonth;
+      elements.monthInput.addEventListener("change", () => {
+        if (!/^\d{4}-\d{2}$/.test(elements.monthInput.value)) return;
+        selectedMonth = elements.monthInput.value;
+        renderRecap();
+      });
+      elements.dateInput.addEventListener("change", () => {
+        if (elements.dateInput.value) attemptDateChange(elements.dateInput.value);
+      });
+      elements.saveButton.addEventListener("click", saveAttendance);
+      elements.exportButton.addEventListener("click", exportRecap);
+      elements.addKidButton.addEventListener("click", () => openKidDialog());
+      elements.cancelKidButton.addEventListener("click", closeKidDialog);
+      elements.kidForm.addEventListener("submit", submitKid);
+
+      document.querySelectorAll(".nav-button").forEach((button) => {
+        button.addEventListener("click", () => showScreen(button.dataset.screen));
+      });
+
+      window.addEventListener("beforeunload", (event) => {
+        if (!dirty) return;
+        event.preventDefault();
+        event.returnValue = "";
+      });
+
+      loadData();
+      ensureDraftForDate();
+      renderAttendance();
+      renderKids();
+    })();
+  </script>
+</body>
+</html>
