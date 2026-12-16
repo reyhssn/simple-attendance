@@ -53,7 +53,8 @@
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, sans-serif;
-      font-size: 16px;
+      font-size: 18px;
+      line-height: 1.4;
     }
 
     button, input { font: inherit; }
@@ -61,7 +62,7 @@
 
     .app {
       min-height: 100dvh;
-      max-width: 360px;
+      max-width: 480px;
       margin: 0 auto;
       position: relative;
     }
@@ -75,8 +76,8 @@
     }
 
     h1, h2, p { margin-top: 0; }
-    h1 { margin-bottom: 8px; font-size: 24px; }
-    h2 { font-size: 20px; }
+    h1 { margin-bottom: 8px; font-size: 28px; }
+    h2 { font-size: 24px; }
 
     .error-banner {
       margin: 0 16px 8px;
@@ -87,7 +88,7 @@
       color: var(--alpa-text);
     }
 
-    .screen { display: none; padding: 8px 16px 168px; }
+    .screen { display: none; padding: 8px 16px 200px; }
     .screen.active { display: block; }
 
     .date-row {
@@ -100,7 +101,8 @@
     .date-row label { font-weight: 700; }
 
     input[type="date"] {
-      min-height: 48px;
+      min-height: 56px;
+      font-size: 18px;
       min-width: 0;
       flex: 1;
       border: 1px solid var(--border);
@@ -108,6 +110,14 @@
       background: var(--surface);
       color: var(--text);
       padding: 8px 12px;
+    }
+
+    .hint {
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--hadir-bg);
+      color: var(--hadir-text);
     }
 
     .save-state {
@@ -122,9 +132,9 @@
     }
 
     .attendance-row {
-      min-height: 64px;
+      min-height: 76px;
       display: grid;
-      grid-template-columns: 1fr 96px;
+      grid-template-columns: 1fr 140px;
       align-items: center;
       gap: 8px;
       padding: 8px;
@@ -134,13 +144,14 @@
     }
 
     .student-name {
-      font-size: 18px;
+      font-size: 21px;
       font-weight: 700;
       overflow-wrap: anywhere;
     }
 
     .status-button {
-      min-height: 48px;
+      min-height: 60px;
+      font-size: 19px;
       border: 0;
       border-radius: 12px;
       font-weight: 800;
@@ -161,13 +172,14 @@
       position: fixed;
       z-index: 20;
       left: 50%;
-      bottom: 72px;
-      width: min(328px, calc(100% - 32px));
+      bottom: 88px;
+      width: min(448px, calc(100% - 32px));
       transform: translateX(-50%);
     }
 
     .primary-button {
-      min-height: 48px;
+      min-height: 60px;
+      font-size: 20px;
       width: 100%;
       border: 0;
       border-radius: 12px;
@@ -186,8 +198,8 @@
       z-index: 30;
       left: 50%;
       bottom: 0;
-      width: min(360px, 100%);
-      height: 72px;
+      width: min(480px, 100%);
+      height: 84px;
       transform: translateX(-50%);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -200,8 +212,9 @@
       border: 0;
       background: transparent;
       color: var(--muted);
-      min-height: 64px;
-      font-size: 13px;
+      min-height: 72px;
+      font-size: 15px;
+      line-height: 1.2;
     }
 
     .nav-button.active {
@@ -218,7 +231,8 @@
     }
 
     .secondary-button {
-      min-height: 48px;
+      min-height: 56px;
+      font-size: 18px;
       border: 1px solid var(--primary);
       border-radius: 12px;
       background: var(--surface);
@@ -255,7 +269,7 @@
     }
 
     dialog {
-      width: min(328px, calc(100% - 32px));
+      width: min(448px, calc(100% - 32px));
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--surface);
@@ -293,7 +307,8 @@
     }
 
     .month-input {
-      min-height: 48px;
+      min-height: 56px;
+      font-size: 18px;
       min-width: 0;
       flex: 1;
       border: 1px solid var(--border);
@@ -371,6 +386,13 @@
 
     .recap-table tbody tr:last-child td { border-bottom: 0; }
 
+    .recap-table tfoot td {
+      border-top: 2px solid var(--primary);
+      border-bottom: 0;
+      background: var(--bg);
+      font-weight: 800;
+    }
+
     .recap-table td:first-child {
       min-width: 104px;
       overflow-wrap: anywhere;
@@ -402,6 +424,7 @@
           <input id="dateInput" type="date">
         </div>
         <p id="saveState" class="save-state"></p>
+        <p class="hint">Semua anak otomatis <strong>Hadir</strong>. Ketuk tombol di sebelah nama <strong>hanya kalau anak tidak hadir</strong> (ketuk lagi untuk ganti: Sakit, Izin, Alpa), lalu tekan <strong>Simpan</strong>.</p>
         <div id="attendanceList" class="student-list"></div>
       </section>
 
@@ -467,6 +490,7 @@
 
       const STORAGE_KEY = "absensi-tk";
       const STATUS_ORDER = ["hadir", "sakit", "izin", "alpa"];
+      const STATUS_LABEL = { hadir: "Hadir", sakit: "Sakit", izin: "Izin", alpa: "Alpa" };
 
       const elements = {
         errorBanner: document.getElementById("errorBanner"),
@@ -623,7 +647,7 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = `status-button status-${draft[student.id]}`;
-          button.textContent = draft[student.id];
+          button.textContent = STATUS_LABEL[draft[student.id]];
           button.setAttribute("aria-label", `${student.name}: ${draft[student.id]}`);
           button.addEventListener("click", () => cycleStatus(student.id, button));
 
@@ -640,7 +664,7 @@
         const next = STATUS_ORDER[(STATUS_ORDER.indexOf(current) + 1) % STATUS_ORDER.length];
         draft[studentId] = next;
         button.className = `status-button status-${next}`;
-        button.textContent = next;
+        button.textContent = STATUS_LABEL[next];
         const student = data.students.find((item) => item.id === studentId);
         button.setAttribute("aria-label", `${student ? student.name : "Anak"}: ${next}`);
         dirty = true;
@@ -871,7 +895,21 @@
           body.append(row);
         }
 
-        table.append(head, body);
+        const foot = document.createElement("tfoot");
+        const footRow = document.createElement("tr");
+        const footLabel = document.createElement("td");
+        footLabel.textContent = "Total";
+        footRow.append(footLabel);
+        for (const status of STATUS_ORDER) {
+          let sum = 0;
+          for (const student of students) sum += totalsForStudent(student.id, dates)[status];
+          const cell = document.createElement("td");
+          cell.textContent = String(sum);
+          footRow.append(cell);
+        }
+        foot.append(footRow);
+
+        table.append(head, body, foot);
         return table;
       }
 
@@ -922,6 +960,12 @@
             totals.alpa
           ]);
         }
+
+        const sums = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
+        for (const row of rows.slice(1)) {
+          STATUS_ORDER.forEach((status, i) => { sums[status] += Number(row[i + 1]); });
+        }
+        rows.push(["Total", sums.hadir, sums.sakit, sums.izin, sums.alpa]);
 
         const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
